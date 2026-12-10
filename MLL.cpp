@@ -207,20 +207,34 @@ bool insertChild(adrPertandingan P, adrPemain C) {
     return true;
 }
 
-int hitungKejadianTimMenit(adrPertandingan P, char tim, int menit, string jenis) {
-    int n = 0;
-    for (adrPemain Q = P->lPemain.first; Q != Nil; Q = Q->next)
-        if (Q->info.tim == tim)
-            for (adrKejadian K = Q->lKejadian.first; K != Nil; K = K->next)
-                if (K->info.jenis == jenis && K->info.menit == menit) n++;
-    return n;
+adrKejadian findGolUntukAssist(adrPertandingan P, adrPemain C, int menit, int noPencetak) {
+    adrPemain S = findChild(P, C->info.tim, noPencetak);
+    if (S == Nil || S == C) return Nil;
+    return findKejadian(S, menit, GOL);
 }
 
-bool adaGolRekan(adrPertandingan P, adrPemain C, int menit) {
-    for (adrPemain Q = P->lPemain.first; Q != Nil; Q = Q->next)
-        if (Q != C && Q->info.tim == C->info.tim)
-            for (adrKejadian K = Q->lKejadian.first; K != Nil; K = K->next)
-                if (K->info.jenis == GOL && K->info.menit == menit) return true;
+bool golSudahAdaAssist(adrPertandingan P, char tim, int menit, int noPencetak) {
+    for (adrPemain Q = P->lPemain.first; Q != Nil; Q = Q->next) {
+        if (Q->info.tim == tim) {
+            for (adrKejadian K = Q->lKejadian.first; K != Nil; K = K->next) {
+                if (K->info.jenis == ASSIST && K->info.menit == menit && K->info.untuk == noPencetak) return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool adaSetelahKeluar(adrPemain C) {
+    int kuning = 0;
+    bool keluar = false;
+    for (adrKejadian K = C->lKejadian.first; K != Nil; K = K->next) {
+        if (keluar) return true;
+        if (K->info.jenis == KARTU_MERAH) keluar = true;
+        if (K->info.jenis == KARTU_KUNING) {
+            kuning++;
+            if (kuning == 2) keluar = true;
+        }
+    }
     return false;
 }
 
@@ -236,25 +250,16 @@ void lepasKejadian(adrPemain C, adrKejadian K) {
 
 int rapikanAssist(adrPertandingan P) {
     int n = 0;
-    for (int tahap = 1; tahap <= 2; tahap++) {
-        for (adrPemain C = P->lPemain.first; C != Nil; C = C->next) {
-            adrKejadian K = C->lKejadian.first;
-            while (K != Nil) {
-                adrKejadian nextK = K->next;
-                bool hapus = false;
-                if (K->info.jenis == ASSIST && tahap == 1) {
-                    hapus = !adaGolRekan(P, C, K->info.menit);
-                } else if (K->info.jenis == ASSIST && tahap == 2) {
-                    hapus = hitungKejadianTimMenit(P, C->info.tim, K->info.menit, ASSIST) >
-                            hitungKejadianTimMenit(P, C->info.tim, K->info.menit, GOL);
-                }
-                if (hapus) {
-                    lepasKejadian(C, K);
-                    delete K;
-                    n++;
-                }
-                K = nextK;
+    for (adrPemain C = P->lPemain.first; C != Nil; C = C->next) {
+        adrKejadian K = C->lKejadian.first;
+        while (K != Nil) {
+            adrKejadian nextK = K->next;
+            if (K->info.jenis == ASSIST && findGolUntukAssist(P, C, K->info.menit, K->info.untuk) == Nil) {
+                lepasKejadian(C, K);
+                delete K;
+                n++;
             }
+            K = nextK;
         }
     }
     return n;
@@ -366,6 +371,7 @@ void printKejadian(adrPemain C) {
     int no = 1, kuning = 0;
     for (adrKejadian K = C->lKejadian.first; K != Nil; K = K->next) {
         cout << "     " << no++ << ". " << K->info.menit << "' " << K->info.jenis;
+        if (K->info.jenis == ASSIST) cout << " (untuk #" << K->info.untuk << ")";
         if (K->info.jenis == KARTU_KUNING) {
             kuning++;
             if (kuning == 2) cout << " (kedua, keluar)";
@@ -377,27 +383,21 @@ void printKejadian(adrPemain C) {
 bool tambahKejadian(adrPertandingan P, adrPemain C, infoKejadian d) {
     if (d.menit < 1 || d.menit > 90) { cout << "Ditolak: menit harus 1..90." << endl; return false; }
     if (findKejadian(C, d.menit, d.jenis) != Nil) { cout << "Ditolak: kejadian kembar di menit sama." << endl; return false; }
-    int keluar = menitKeluar(C);
-    if (keluar != -1 && d.menit > keluar) { cout << "Ditolak: pemain sudah keluar menit " << keluar << "'." << endl; return false; }
-    if (d.jenis == KARTU_MERAH && hitungJenisKejadian(C, KARTU_MERAH) >= 1) { cout << "Ditolak: sudah kartu merah." << endl; return false; }
-    if (d.jenis == KARTU_KUNING && hitungJenisKejadian(C, KARTU_KUNING) >= 2) { cout << "Ditolak: sudah 2 kartu kuning." << endl; return false; }
     if (d.jenis == ASSIST) {
-        if (!adaGolRekan(P, C, d.menit)) { cout << "Ditolak: butuh gol rekan setim di menit yang sama." << endl; return false; }
-        if (hitungKejadianTimMenit(P, C->info.tim, d.menit, ASSIST) >= hitungKejadianTimMenit(P, C->info.tim, d.menit, GOL)) {
-            cout << "Ditolak: gol pada menit ini sudah memiliki assist." << endl; return false;
+        if (findGolUntukAssist(P, C, d.menit, d.untuk) == Nil) {
+            cout << "Ditolak: rekan #" << d.untuk << " tidak mencetak gol di menit " << d.menit << "'." << endl; return false;
+        }
+        if (golSudahAdaAssist(P, C->info.tim, d.menit, d.untuk)) {
+            cout << "Ditolak: gol tersebut sudah memiliki assist." << endl; return false;
         }
     }
     adrKejadian baru = createKejadian(d);
     insertKejadian(C, baru);
-    keluar = menitKeluar(C);
-    if (keluar != -1) {
-        for (adrKejadian K = C->lKejadian.first; K != Nil; K = K->next) {
-            if (K->info.menit > keluar) {
-                lepasKejadian(C, baru); delete baru;
-                cout << "Ditolak: kartu ini bentrok dengan kejadian setelah menit keluar." << endl;
-                return false;
-            }
-        }
+    if (adaSetelahKeluar(C)) {
+        lepasKejadian(C, baru);
+        delete baru;
+        cout << "Ditolak: pemain sudah keluar sebelum kejadian ini." << endl;
+        return false;
     }
     cout << "Kejadian " << d.jenis << " " << d.menit << "' ditambahkan." << endl;
     printSatuParent(P);
@@ -455,7 +455,9 @@ void printTimeline(adrPertandingan P) {
             for (adrKejadian K = C->lKejadian.first; K != Nil; K = K->next) {
                 if (K->info.menit == m) {
                     cout << "  " << m << "' " << K->info.jenis << " - " << C->info.nama
-                         << " (#" << C->info.noPunggung << ", " << namaTim(P, C->info.tim) << ")" << endl;
+                         << " (#" << C->info.noPunggung << ", " << namaTim(P, C->info.tim) << ")";
+                    if (K->info.jenis == ASSIST) cout << " untuk #" << K->info.untuk;
+                    cout << endl;
                     ada = true;
                 }
             }
@@ -680,6 +682,8 @@ void menuTambahKejadian(ListPertandingan &L) {
     infoKejadian d;
     d.menit = menit;
     d.jenis = jenis[j - 1];
+    d.untuk = 0;
+    if (d.jenis == ASSIST) d.untuk = inputInt("No punggung pencetak gol: ");
     tambahKejadian(P, C, d);
 }
 

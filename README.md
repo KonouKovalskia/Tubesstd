@@ -70,8 +70,7 @@ Saat program dijalankan, 3 pertandingan awal (`M01`: Manchester United vs Totten
 - ID pertandingan harus unik, tim home dan away tidak boleh sama.
 - Nomor punggung 1 sampai 99 dan unik per tim dalam satu pertandingan. Posisi hanya GK, DF, MF, FW.
 - Menit kejadian 1 sampai 90. Kejadian yang sama pada menit yang sama untuk pemain yang sama ditolak.
-- Assist hanya diterima kalau ada gol rekan satu tim di menit yang sama, dan setiap gol maksimal memiliki satu assist.
-- Pemain maksimal 1 kartu merah dan 2 kartu kuning. Kartu kuning kedua otomatis membuat pemain keluar, setara kartu merah.
-- Pemain yang sudah keluar tidak boleh punya kejadian setelah menit keluar. Kartu yang membuat pemain keluar sebelum kejadian yang sudah tercatat juga ditolak.
-- Menghapus gol atau pemain otomatis menghapus assist yang tidak lagi didukung gol.
+- Assist mencatat nomor punggung pencetak golnya. Pencetak harus rekan satu tim yang mencetak gol di menit yang sama, dan setiap gol maksimal memiliki satu assist.
+- Kartu merah atau kartu kuning kedua membuat pemain keluar. Kejadian di menit yang sama tersusun sesuai urutan input, dan tidak boleh ada kejadian sesudah kartu yang membuat pemain keluar.
+- Menghapus gol atau pemain otomatis menghapus assist yang golnya sudah tidak ada.
 - Rekap lintas pertandingan mengenali pemain dari nama, nama tim, dan nomor punggung agar pemain bernama sama di tim yang sama tidak tergabung.

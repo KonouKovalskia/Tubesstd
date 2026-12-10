@@ -11,7 +11,7 @@ using namespace std;
 const string GOL = "GOL", ASSIST = "ASSIST", KARTU_KUNING = "KARTU KUNING",
              KARTU_MERAH = "KARTU MERAH", GOL_BUNUH_DIRI = "GOL BUNUH DIRI";
 
-struct infoKejadian { int menit; string jenis; };
+struct infoKejadian { int menit; string jenis; int untuk; };
 typedef struct elmKejadian *adrKejadian;
 struct elmKejadian { infoKejadian info; adrKejadian next; };
 struct ListKejadian { adrKejadian first; };
