@@ -51,7 +51,7 @@ Dengan Code Blocks: buat project Console application C++ kosong, lalu tambahkan 
 | 4 | Hapus pertandingan beserta seluruh pemain dan kejadiannya |
 | 5 | Tambah pemain |
 | 6 | Tampilkan pemain pada pertandingan |
-| 7 | Cari pemain (tim dan nomor punggung, atau nama) |
+| 7 | Cari pemain (tim dan nomor punggung, atau nama; jika nama kembar, pengguna memilih) |
 | 8 | Hapus pemain |
 | 9 | Tambah kejadian |
 | 10 | Hapus kejadian (berdasarkan nomor urut) |
@@ -61,6 +61,7 @@ Dengan Code Blocks: buat project Console application C++ kosong, lalu tambahkan 
 | 14 | Timeline pertandingan |
 | 15 | Top scorer pertandingan |
 | 16 | Rekap pemain di semua pertandingan |
+| 17 | Pemain urut nomor punggung (Binary Search Tree) |
 
 Saat program dijalankan, 3 pertandingan awal (`M01`: Manchester United vs Tottenham Hotspur, `M02`: Manchester City vs Liverpool, `M03`: Arsenal vs Chelsea) beserta 12 pemain (2 per tim) otomatis dimuat tanpa kejadian.
 
@@ -68,7 +69,7 @@ Saat program dijalankan, 3 pertandingan awal (`M01`: Manchester United vs Totten
 
 - ID pertandingan harus unik, tim home dan away tidak boleh sama.
 - Nomor punggung 1 sampai 99 dan unik per tim dalam satu pertandingan. Posisi hanya GK, DF, MF, FW.
-- Menit kejadian 1 sampai 120. Kejadian yang sama pada menit yang sama untuk pemain yang sama ditolak.
+- Menit kejadian 1 sampai 90. Kejadian yang sama pada menit yang sama untuk pemain yang sama ditolak.
 - Assist hanya diterima kalau ada gol rekan satu tim di menit yang sama, dan setiap gol maksimal memiliki satu assist.
 - Pemain maksimal 1 kartu merah dan 2 kartu kuning. Kartu kuning kedua otomatis membuat pemain keluar, setara kartu merah.
 - Pemain yang sudah keluar tidak boleh punya kejadian setelah menit keluar. Kartu yang membuat pemain keluar sebelum kejadian yang sudah tercatat juga ditolak.

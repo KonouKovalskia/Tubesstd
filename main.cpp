@@ -23,12 +23,13 @@ int main() {
             case 8:  menuHapusPemain(L); break;
             case 9:  menuTambahKejadian(L); break;
             case 10: menuHapusKejadian(L); break;
-            case 11: menuRelasiParentChild(L); break;
+            case 11: printRelasiParentChild(L); break;
             case 12: printAll(L); break;
             case 13: printLaporanPertandingan(pilihPertandingan(L)); break;
             case 14: printTimeline(pilihPertandingan(L)); break;
             case 15: printTopScorer(pilihPertandingan(L)); break;
             case 16: menuRekapPemain(L); break;
+            case 17: printPemainUrut(pilihPertandingan(L)); break;
             case 0:  cout << "Terima kasih!" << endl; break;
             default: cout << "Menu tidak tersedia." << endl;
         }

@@ -11,26 +11,29 @@ string toUpperStr(string s) {
 }
 
 string inputWajib(string prompt) {
-    string s;
-    while (true) {
+    string s = "";
+    while (s == "") {
         cout << prompt;
         if (!getline(cin, s)) return "";
-        size_t a = s.find_first_not_of(" \t\r"), b = s.find_last_not_of(" \t\r");
-        if (a != string::npos) return s.substr(a, b - a + 1);
-        cout << "Input tidak boleh kosong." << endl;
+        while (s != "" && (s[0] == ' ' || s[0] == '\t')) s.erase(0, 1);
+        while (s != "" && (s[s.length() - 1] == ' ' || s[s.length() - 1] == '\t' || s[s.length() - 1] == '\r')) s.erase(s.length() - 1);
+        if (s == "") cout << "Input tidak boleh kosong." << endl;
     }
+    return s;
 }
 
 int inputInt(string prompt) {
     while (true) {
         string s = inputWajib(prompt);
         if (!cin) return -1;
-        try {
-            size_t idx = 0;
-            int val = stoi(s, &idx);
-            if (idx == s.length()) return val;
-        } catch (...) {}
-        cout << "Input harus berupa angka bulat." << endl;
+        bool valid = s.length() <= 9;
+        int hasil = 0;
+        for (size_t i = 0; i < s.length(); i++) {
+            if (isdigit((unsigned char)s[i])) hasil = hasil * 10 + (s[i] - '0');
+            else valid = false;
+        }
+        if (valid) return hasil;
+        cout << "Input harus berupa angka bulat positif." << endl;
     }
 }
 
@@ -49,29 +52,22 @@ char inputTim() {
 
 void createList(ListPertandingan &L) { L.first = Nil; }
 bool isEmpty(ListPertandingan L) { return L.first == Nil; }
-string namaTim(adrPertandingan P, char tim) { return (tim == 'H') ? P->info.timHome : P->info.timAway; }
-
-int hitungJumlahParent(ListPertandingan L) {
-    int n = 0;
-    for (adrPertandingan P = L.first; P != Nil; P = P->next) n++;
-    return n;
-}
-
-int hitungJumlahPemainTim(adrPertandingan P, char tim) {
-    int n = 0;
-    for (adrPemain C = (P ? P->lPemain.first : Nil); C != Nil; C = C->next)
-        if (C->info.tim == tim) n++;
-    return n;
+string namaTim(adrPertandingan P, char tim) {
+    if (tim == 'H') return P->info.timHome;
+    return P->info.timAway;
 }
 
 int hitungJumlahPemain(adrPertandingan P) {
-    return P ? hitungJumlahPemainTim(P, 'H') + hitungJumlahPemainTim(P, 'A') : 0;
+    int n = 0;
+    for (adrPemain C = P->lPemain.first; C != Nil; C = C->next) n++;
+    return n;
 }
 
 int hitungJenisKejadian(adrPemain C, string jenis) {
     int n = 0;
-    for (adrKejadian K = (C ? C->lKejadian.first : Nil); K != Nil; K = K->next)
+    for (adrKejadian K = C->lKejadian.first; K != Nil; K = K->next) {
         if (K->info.jenis == jenis) n++;
+    }
     return n;
 }
 
@@ -80,31 +76,26 @@ void hitungSkor(adrPertandingan P, int &skorHome, int &skorAway) {
     if (P == Nil) return;
     for (adrPemain C = P->lPemain.first; C != Nil; C = C->next) {
         int gol = hitungJenisKejadian(C, GOL), bd = hitungJenisKejadian(C, GOL_BUNUH_DIRI);
-        if (C->info.tim == 'H') { skorHome += gol; skorAway += bd; }
-        else { skorAway += gol; skorHome += bd; }
+        if (C->info.tim == 'H') {
+            skorHome = skorHome + gol;
+            skorAway = skorAway + bd;
+        } else {
+            skorAway = skorAway + gol;
+            skorHome = skorHome + bd;
+        }
     }
-}
-
-void printSkorPertandingan(adrPertandingan P, string label) {
-    int h, a;
-    hitungSkor(P, h, a);
-    cout << label << P->info.timHome << " " << h << " - " << a << " " << P->info.timAway << endl;
-}
-
-int menitKartuMerah(adrPemain C) {
-    for (adrKejadian K = (C ? C->lKejadian.first : Nil); K != Nil; K = K->next)
-        if (K->info.jenis == KARTU_MERAH) return K->info.menit;
-    return -1;
 }
 
 int menitKeluar(adrPemain C) {
-    if (C == Nil) return -1;
-    int merah = menitKartuMerah(C), kuning = 0, k2 = -1;
+    int kuning = 0;
     for (adrKejadian K = C->lKejadian.first; K != Nil; K = K->next) {
-        if (K->info.jenis == KARTU_KUNING && ++kuning == 2) k2 = K->info.menit;
+        if (K->info.jenis == KARTU_MERAH) return K->info.menit;
+        if (K->info.jenis == KARTU_KUNING) {
+            kuning++;
+            if (kuning == 2) return K->info.menit;
+        }
     }
-    if (merah == -1) return k2;
-    return (k2 == -1 || merah <= k2) ? merah : k2;
+    return -1;
 }
 
 adrPertandingan createParent(infoPertandingan data) {
@@ -176,7 +167,7 @@ void printSatuParent(adrPertandingan P) {
 
 void printParent(ListPertandingan L) {
     if (isEmpty(L)) { cout << "Belum ada data pertandingan." << endl; return; }
-    cout << "=== DAFTAR PERTANDINGAN (" << hitungJumlahParent(L) << ") ===" << endl;
+    cout << "=== DAFTAR PERTANDINGAN ===" << endl;
     int no = 1;
     for (adrPertandingan P = L.first; P != Nil; P = P->next) {
         cout << no++ << ". "; printSatuParent(P);
@@ -245,30 +236,25 @@ void lepasKejadian(adrPemain C, adrKejadian K) {
 
 int rapikanAssist(adrPertandingan P) {
     int n = 0;
-    for (adrPemain C = P->lPemain.first; C != Nil; C = C->next) {
-        adrKejadian K = C->lKejadian.first;
-        while (K != Nil) {
-            adrKejadian nextK = K->next;
-            if (K->info.jenis == ASSIST && !adaGolRekan(P, C, K->info.menit)) {
-                lepasKejadian(C, K);
-                delete K;
-                n++;
+    for (int tahap = 1; tahap <= 2; tahap++) {
+        for (adrPemain C = P->lPemain.first; C != Nil; C = C->next) {
+            adrKejadian K = C->lKejadian.first;
+            while (K != Nil) {
+                adrKejadian nextK = K->next;
+                bool hapus = false;
+                if (K->info.jenis == ASSIST && tahap == 1) {
+                    hapus = !adaGolRekan(P, C, K->info.menit);
+                } else if (K->info.jenis == ASSIST && tahap == 2) {
+                    hapus = hitungKejadianTimMenit(P, C->info.tim, K->info.menit, ASSIST) >
+                            hitungKejadianTimMenit(P, C->info.tim, K->info.menit, GOL);
+                }
+                if (hapus) {
+                    lepasKejadian(C, K);
+                    delete K;
+                    n++;
+                }
+                K = nextK;
             }
-            K = nextK;
-        }
-    }
-    for (adrPemain C = P->lPemain.first; C != Nil; C = C->next) {
-        adrKejadian K = C->lKejadian.first;
-        while (K != Nil) {
-            adrKejadian nextK = K->next;
-            if (K->info.jenis == ASSIST &&
-                hitungKejadianTimMenit(P, C->info.tim, K->info.menit, ASSIST) >
-                hitungKejadianTimMenit(P, C->info.tim, K->info.menit, GOL)) {
-                lepasKejadian(C, K);
-                delete K;
-                n++;
-            }
-            K = nextK;
         }
     }
     return n;
@@ -288,16 +274,35 @@ int deleteChild(adrPertandingan P, adrPemain C) {
 }
 
 adrPemain findChild(adrPertandingan P, char tim, int noPunggung) {
-    for (adrPemain C = (P ? P->lPemain.first : Nil); C != Nil; C = C->next)
+    for (adrPemain C = P->lPemain.first; C != Nil; C = C->next) {
         if (C->info.tim == tim && C->info.noPunggung == noPunggung) return C;
+    }
     return Nil;
 }
 
-adrPemain findChildNama(adrPertandingan P, string nama) {
+adrPemain findChildNama(adrPertandingan P, string nama, int ke) {
     string n = toLowerStr(nama);
-    for (adrPemain C = (P ? P->lPemain.first : Nil); C != Nil; C = C->next)
-        if (toLowerStr(C->info.nama) == n) return C;
+    int no = 0;
+    for (adrPemain C = P->lPemain.first; C != Nil; C = C->next) {
+        if (toLowerStr(C->info.nama) == n) {
+            no++;
+            if (no == ke) return C;
+        }
+    }
     return Nil;
+}
+
+adrPemain pilihPemainNama(adrPertandingan P, string nama) {
+    int jumlah = 0;
+    adrPemain C = findChildNama(P, nama, 1);
+    while (C != Nil) {
+        jumlah++;
+        cout << "  " << jumlah << ". [" << C->info.tim << "] #" << C->info.noPunggung << " " << C->info.nama
+             << " - " << namaTim(P, C->info.tim) << endl;
+        C = findChildNama(P, nama, jumlah + 1);
+    }
+    if (jumlah <= 1) return findChildNama(P, nama, 1);
+    return findChildNama(P, nama, inputInt("Ada beberapa pemain dengan nama ini, pilih nomor: "));
 }
 
 void printChild(adrPertandingan P) {
@@ -343,8 +348,9 @@ int deleteKejadian(adrPertandingan P, adrPemain C, adrKejadian K) {
 }
 
 adrKejadian findKejadian(adrPemain C, int menit, string jenis) {
-    for (adrKejadian K = (C ? C->lKejadian.first : Nil); K != Nil; K = K->next)
+    for (adrKejadian K = C->lKejadian.first; K != Nil; K = K->next) {
         if (K->info.menit == menit && K->info.jenis == jenis) return K;
+    }
     return Nil;
 }
 
@@ -360,13 +366,16 @@ void printKejadian(adrPemain C) {
     int no = 1, kuning = 0;
     for (adrKejadian K = C->lKejadian.first; K != Nil; K = K->next) {
         cout << "     " << no++ << ". " << K->info.menit << "' " << K->info.jenis;
-        if (K->info.jenis == KARTU_KUNING && ++kuning == 2) cout << " (kedua, keluar)";
+        if (K->info.jenis == KARTU_KUNING) {
+            kuning++;
+            if (kuning == 2) cout << " (kedua, keluar)";
+        }
         cout << endl;
     }
 }
 
 bool tambahKejadian(adrPertandingan P, adrPemain C, infoKejadian d) {
-    if (d.menit < 1 || d.menit > 120) { cout << "Ditolak: menit harus 1..120." << endl; return false; }
+    if (d.menit < 1 || d.menit > 90) { cout << "Ditolak: menit harus 1..90." << endl; return false; }
     if (findKejadian(C, d.menit, d.jenis) != Nil) { cout << "Ditolak: kejadian kembar di menit sama." << endl; return false; }
     int keluar = menitKeluar(C);
     if (keluar != -1 && d.menit > keluar) { cout << "Ditolak: pemain sudah keluar menit " << keluar << "'." << endl; return false; }
@@ -391,7 +400,7 @@ bool tambahKejadian(adrPertandingan P, adrPemain C, infoKejadian d) {
         }
     }
     cout << "Kejadian " << d.jenis << " " << d.menit << "' ditambahkan." << endl;
-    printSkorPertandingan(P, "Skor saat ini: ");
+    printSatuParent(P);
     return true;
 }
 
@@ -412,20 +421,12 @@ void printAll(ListPertandingan L) {
 
 void printRelasiParentChild(ListPertandingan L) {
     if (isEmpty(L)) { cout << "Belum ada data pertandingan." << endl; return; }
-    cout << "=== RELASI PARENT - CHILD (" << hitungJumlahParent(L) << " Pertandingan) ===" << endl;
-    for (adrPertandingan P = L.first; P != Nil; P = P->next) {
-        cout << "--------------------------------------------------" << endl;
-        printSatuParent(P);
-        printChild(P);
-    }
+    for (adrPertandingan P = L.first; P != Nil; P = P->next) printChild(P);
 }
 
 void printLaporanPertandingan(adrPertandingan P) {
     if (P == Nil) return;
-    int h, a; hitungSkor(P, h, a);
-    cout << "=== LAPORAN [" << P->info.idMatch << "] ===" << endl;
-    cout << P->info.timHome << " " << h << " - " << a << " " << P->info.timAway << " (" << P->info.stadion << ")" << endl;
-    cout << "Pemain: " << hitungJumlahPemainTim(P, 'H') << " Home, " << hitungJumlahPemainTim(P, 'A') << " Away" << endl;
+    printSatuParent(P);
     for (adrPemain C = P->lPemain.first; C != Nil; C = C->next) {
         if (C->lKejadian.first != Nil) {
             cout << "  - " << C->info.nama << " (" << namaTim(P, C->info.tim) << "):" << endl;
@@ -449,7 +450,7 @@ void printTopScorer(adrPertandingan P) {
 void printTimeline(adrPertandingan P) {
     if (P == Nil) return;
     bool ada = false;
-    for (int m = 1; m <= 120; m++) {
+    for (int m = 1; m <= 90; m++) {
         for (adrPemain C = P->lPemain.first; C != Nil; C = C->next) {
             for (adrKejadian K = C->lKejadian.first; K != Nil; K = K->next) {
                 if (K->info.menit == m) {
@@ -465,22 +466,70 @@ void printTimeline(adrPertandingan P) {
 
 void cariPemainSemuaPertandingan(ListPertandingan L, string nama, string tim, int noPunggung) {
     if (isEmpty(L)) { cout << "Belum ada data pertandingan." << endl; return; }
-    int main = 0, gol = 0, assist = 0, kuning = 0, merah = 0;
+    int jumlahMain = 0, gol = 0, assist = 0, kuning = 0, merah = 0;
     string tLow = toLowerStr(tim), nLow = toLowerStr(nama);
     for (adrPertandingan P = L.first; P != Nil; P = P->next) {
-        char kt = (toLowerStr(P->info.timHome) == tLow) ? 'H' : (toLowerStr(P->info.timAway) == tLow ? 'A' : 0);
-        adrPemain C = kt ? findChild(P, kt, noPunggung) : Nil;
+        adrPemain C = Nil;
+        if (toLowerStr(P->info.timHome) == tLow) C = findChild(P, 'H', noPunggung);
+        else if (toLowerStr(P->info.timAway) == tLow) C = findChild(P, 'A', noPunggung);
         if (C != Nil && toLowerStr(C->info.nama) == nLow) {
             int g = hitungJenisKejadian(C, GOL), a = hitungJenisKejadian(C, ASSIST),
                 k = hitungJenisKejadian(C, KARTU_KUNING), m = hitungJenisKejadian(C, KARTU_MERAH);
             cout << "  [" << P->info.idMatch << "] " << P->info.timHome << " vs " << P->info.timAway
                  << " | G:" << g << " A:" << a << " K:" << k << " M:" << m << endl;
-            main++; gol += g; assist += a; kuning += k; merah += m;
+            jumlahMain++; gol += g; assist += a; kuning += k; merah += m;
         }
     }
-    if (main == 0) cout << "Pemain tidak ditemukan di tim tersebut." << endl;
-    else cout << "TOTAL: " << main << " match, " << gol << " gol, " << assist << " assist, "
+    if (jumlahMain == 0) cout << "Pemain tidak ditemukan di tim tersebut." << endl;
+    else cout << "TOTAL: " << jumlahMain << " match, " << gol << " gol, " << assist << " assist, "
               << kuning << " kuning, " << merah << " merah." << endl;
+}
+
+int kunciPemain(adrPemain C) {
+    if (C->info.tim == 'H') return C->info.noPunggung;
+    return 100 + C->info.noPunggung;
+}
+
+void insertTree(adrTree &root, adrPemain C) {
+    if (root == Nil) {
+        root = new elmTree;
+        root->info = C;
+        root->left = Nil;
+        root->right = Nil;
+    } else if (kunciPemain(C) < kunciPemain(root->info)) {
+        insertTree(root->left, C);
+    } else {
+        insertTree(root->right, C);
+    }
+}
+
+void inOrder(adrPertandingan P, adrTree root) {
+    if (root != Nil) {
+        inOrder(P, root->left);
+        adrPemain C = root->info;
+        cout << "  [" << C->info.tim << "] #" << C->info.noPunggung << " " << C->info.nama
+             << " (" << C->info.posisi << ") - " << namaTim(P, C->info.tim) << endl;
+        inOrder(P, root->right);
+    }
+}
+
+void hapusTree(adrTree &root) {
+    if (root != Nil) {
+        hapusTree(root->left);
+        hapusTree(root->right);
+        delete root;
+        root = Nil;
+    }
+}
+
+void printPemainUrut(adrPertandingan P) {
+    if (P == Nil) return;
+    if (P->lPemain.first == Nil) { cout << "Belum ada pemain." << endl; return; }
+    adrTree root = Nil;
+    for (adrPemain C = P->lPemain.first; C != Nil; C = C->next) insertTree(root, C);
+    cout << "Pemain urut nomor punggung (Home lalu Away):" << endl;
+    inOrder(P, root);
+    hapusTree(root);
 }
 
 void hapusSemua(ListPertandingan &L) {
@@ -505,23 +554,40 @@ adrPemain pilihPemain(adrPertandingan P, bool tampilkan) {
     return C;
 }
 
+void tambahMatchDefault(ListPertandingan &L, string id, string home, string away, string stadion) {
+    infoPertandingan d;
+    d.idMatch = id;
+    d.timHome = home;
+    d.timAway = away;
+    d.stadion = stadion;
+    insertParent(L, createParent(d));
+}
+
+void tambahPemainDefault(ListPertandingan L, string id, char tim, int no, string nama, string posisi) {
+    infoPemain d;
+    d.tim = tim;
+    d.noPunggung = no;
+    d.nama = nama;
+    d.posisi = posisi;
+    insertChild(findParent(L, id), createChild(d));
+}
+
 void isiDataDefault(ListPertandingan &L) {
-    struct DataM { const char *id, *h, *a, *s; } m[3] = {
-        {"M01", "Manchester United", "Tottenham Hotspur", "Old Trafford"},
-        {"M02", "Manchester City", "Liverpool", "Etihad Stadium"},
-        {"M03", "Arsenal", "Chelsea", "Emirates Stadium"}
-    };
-    struct DataP { int idx; char tim; int no; const char *nama, *pos; } p[12] = {
-        {0,'H',1,"Senne Lammens","GK"}, {0,'H',8,"Bruno Fernandes","MF"}, {0,'A',1,"Guglielmo Vicario","GK"}, {0,'A',19,"Dominic Solanke","FW"},
-        {1,'H',9,"Erling Haaland","FW"}, {1,'H',16,"Rodri","MF"}, {1,'A',1,"Alisson Becker","GK"}, {1,'A',11,"Mohamed Salah","FW"},
-        {2,'H',7,"Bukayo Saka","FW"}, {2,'H',41,"Declan Rice","MF"}, {2,'A',10,"Cole Palmer","MF"}, {2,'A',24,"Reece James","DF"}
-    };
-    adrPertandingan ptr[3];
-    for (int i = 0; i < 3; i++) {
-        ptr[i] = createParent({m[i].id, m[i].h, m[i].a, m[i].s});
-        insertParent(L, ptr[i]);
-    }
-    for (int i = 0; i < 12; i++) insertChild(ptr[p[i].idx], createChild({p[i].no, p[i].nama, p[i].pos, p[i].tim}));
+    tambahMatchDefault(L, "M01", "Manchester United", "Tottenham Hotspur", "Old Trafford");
+    tambahMatchDefault(L, "M02", "Manchester City", "Liverpool", "Etihad Stadium");
+    tambahMatchDefault(L, "M03", "Arsenal", "Chelsea", "Emirates Stadium");
+    tambahPemainDefault(L, "M01", 'H', 1, "Senne Lammens", "GK");
+    tambahPemainDefault(L, "M01", 'H', 8, "Bruno Fernandes", "MF");
+    tambahPemainDefault(L, "M01", 'A', 1, "Guglielmo Vicario", "GK");
+    tambahPemainDefault(L, "M01", 'A', 19, "Dominic Solanke", "FW");
+    tambahPemainDefault(L, "M02", 'H', 9, "Erling Haaland", "FW");
+    tambahPemainDefault(L, "M02", 'H', 16, "Rodri", "MF");
+    tambahPemainDefault(L, "M02", 'A', 1, "Alisson Becker", "GK");
+    tambahPemainDefault(L, "M02", 'A', 11, "Mohamed Salah", "FW");
+    tambahPemainDefault(L, "M03", 'H', 7, "Bukayo Saka", "FW");
+    tambahPemainDefault(L, "M03", 'H', 41, "Declan Rice", "MF");
+    tambahPemainDefault(L, "M03", 'A', 10, "Cole Palmer", "MF");
+    tambahPemainDefault(L, "M03", 'A', 24, "Reece James", "DF");
 }
 
 void menuTambahPertandingan(ListPertandingan &L) {
@@ -538,14 +604,14 @@ void menuTambahPertandingan(ListPertandingan &L) {
 void menuCariPertandingan(ListPertandingan L) {
     if (isEmpty(L)) { cout << "Belum ada data." << endl; return; }
     int p = inputInt("Cari by (1. ID / 2. Nama tim): ");
-    if (p == 1) { adrPertandingan P = pilihPertandingan(L); if (P) printSatuParent(P); }
+    if (p == 1) { adrPertandingan P = pilihPertandingan(L); if (P != Nil) printSatuParent(P); }
     else if (p == 2) printParentTim(L, inputWajib("Nama tim: "));
     else cout << "Pilihan tidak valid." << endl;
 }
 
 void menuHapusPertandingan(ListPertandingan &L) {
     adrPertandingan P = pilihPertandingan(L);
-    if (!P) return;
+    if (P == Nil) return;
     printSatuParent(P);
     if (konfirmasi("Hapus pertandingan ini beserta seluruh datanya?")) {
         deleteParent(L, P); cout << "Pertandingan dihapus." << endl;
@@ -554,7 +620,7 @@ void menuHapusPertandingan(ListPertandingan &L) {
 
 void menuTambahPemain(ListPertandingan &L) {
     adrPertandingan P = pilihPertandingan(L);
-    if (!P) return;
+    if (P == Nil) return;
     infoPemain d;
     d.tim = inputTim();
     d.noPunggung = inputInt("No punggung (1-99): ");
@@ -571,16 +637,16 @@ void menuTambahPemain(ListPertandingan &L) {
 
 void menuCariPemain(ListPertandingan L) {
     adrPertandingan P = pilihPertandingan(L);
-    if (!P) return;
+    if (P == Nil) return;
     if (P->lPemain.first == Nil) { cout << "Belum ada pemain." << endl; return; }
     int p = inputInt("Cari by (1. Tim & No / 2. Nama): ");
     adrPemain C = Nil;
     if (p == 1) {
         C = pilihPemain(P, false);
-        if (!C) return;
+        if (C == Nil) return;
     } else if (p == 2) {
-        C = findChildNama(P, inputWajib("Nama: "));
-        if (!C) { cout << "Pemain tidak ditemukan." << endl; return; }
+        C = pilihPemainNama(P, inputWajib("Nama: "));
+        if (C == Nil) { cout << "Pemain tidak ditemukan." << endl; return; }
     } else {
         cout << "Pilihan tidak valid." << endl;
         return;
@@ -591,50 +657,46 @@ void menuCariPemain(ListPertandingan L) {
 
 void menuHapusPemain(ListPertandingan &L) {
     adrPertandingan P = pilihPertandingan(L);
-    if (!P) return;
+    if (P == Nil) return;
     adrPemain C = pilihPemain(P, true);
-    if (!C || !konfirmasi("Hapus " + C->info.nama + "?")) return;
+    if (C == Nil || !konfirmasi("Hapus " + C->info.nama + "?")) return;
     int ass = deleteChild(P, C);
     cout << "Pemain dihapus.";
     if (ass > 0) cout << " (" << ass << " assist ikut terhapus)";
     cout << endl;
-    printSkorPertandingan(P, "Skor terbaru: ");
+    printSatuParent(P);
 }
 
 void menuTambahKejadian(ListPertandingan &L) {
     adrPertandingan P = pilihPertandingan(L);
-    if (!P) return;
+    if (P == Nil) return;
     adrPemain C = pilihPemain(P, true);
-    if (!C) return;
-    int menit = inputInt("Menit (1-120): ");
+    if (C == Nil) return;
+    int menit = inputInt("Menit (1-90): ");
     cout << "1.Gol  2.Assist  3.Kartu Kuning  4.Kartu Merah  5.Gol Bunuh Diri" << endl;
     int j = inputInt("Jenis (1-5): ");
     string jenis[] = {GOL, ASSIST, KARTU_KUNING, KARTU_MERAH, GOL_BUNUH_DIRI};
     if (j < 1 || j > 5) { cout << "Pilihan tidak valid." << endl; return; }
-    tambahKejadian(P, C, {menit, jenis[j - 1]});
+    infoKejadian d;
+    d.menit = menit;
+    d.jenis = jenis[j - 1];
+    tambahKejadian(P, C, d);
 }
 
 void menuHapusKejadian(ListPertandingan &L) {
     adrPertandingan P = pilihPertandingan(L);
-    if (!P) return;
+    if (P == Nil) return;
     adrPemain C = pilihPemain(P, true);
-    if (!C) return;
+    if (C == Nil) return;
     printKejadian(C);
     if (C->lKejadian.first == Nil) return;
     adrKejadian K = findKejadianKe(C, inputInt("Nomor urut kejadian: "));
-    if (!K) { cout << "Nomor urut tidak valid." << endl; return; }
+    if (K == Nil) { cout << "Nomor urut tidak valid." << endl; return; }
     int ass = deleteKejadian(P, C, K);
     cout << "Kejadian dihapus.";
     if (ass > 0) cout << " (" << ass << " assist ikut terhapus)";
     cout << endl;
-    printSkorPertandingan(P, "Skor terbaru: ");
-}
-
-void menuRelasiParentChild(ListPertandingan L) {
-    int p = inputInt("Relasi Parent-Child (1. Semua / 2. Satu ID): ");
-    if (p == 1) printRelasiParentChild(L);
-    else if (p == 2) { adrPertandingan P = pilihPertandingan(L); if (P) { printSatuParent(P); printChild(P); } }
-    else cout << "Pilihan tidak valid." << endl;
+    printSatuParent(P);
 }
 
 void menuRekapPemain(ListPertandingan L) {
@@ -662,6 +724,7 @@ void tampilMenu() {
          << "\n|14. Timeline pertandingan          |"
          << "\n|15. Top scorer pertandingan        |"
          << "\n|16. Rekap pemain semua match       |"
+         << "\n|17. Pemain urut no punggung (BST)  |"
          << "\n| 0. Keluar                         |"
          << "\n+===================================+\n";
 }

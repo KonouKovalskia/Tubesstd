@@ -40,7 +40,8 @@ adrPemain createChild(infoPemain data);
 bool insertChild(adrPertandingan P, adrPemain C);
 int deleteChild(adrPertandingan P, adrPemain C);
 adrPemain findChild(adrPertandingan P, char tim, int noPunggung);
-adrPemain findChildNama(adrPertandingan P, string nama);
+adrPemain findChildNama(adrPertandingan P, string nama, int ke);
+adrPemain pilihPemainNama(adrPertandingan P, string nama);
 void printChild(adrPertandingan P);
 
 adrKejadian createKejadian(infoKejadian data);
@@ -56,6 +57,14 @@ void printLaporanPertandingan(adrPertandingan P);
 void printTopScorer(adrPertandingan P);
 void printTimeline(adrPertandingan P);
 void cariPemainSemuaPertandingan(ListPertandingan L, string nama, string tim, int noPunggung);
+typedef struct elmTree *adrTree;
+struct elmTree { adrPemain info; adrTree left, right; };
+int kunciPemain(adrPemain C);
+void insertTree(adrTree &root, adrPemain C);
+void inOrder(adrPertandingan P, adrTree root);
+void hapusTree(adrTree &root);
+void printPemainUrut(adrPertandingan P);
+
 void hapusSemua(ListPertandingan &L);
 
 string toLowerStr(string s);
@@ -63,6 +72,8 @@ string toUpperStr(string s);
 string inputWajib(string prompt);
 int inputInt(string prompt);
 adrPertandingan pilihPertandingan(ListPertandingan L);
+void tambahMatchDefault(ListPertandingan &L, string id, string home, string away, string stadion);
+void tambahPemainDefault(ListPertandingan L, string id, char tim, int no, string nama, string posisi);
 void isiDataDefault(ListPertandingan &L);
 void tampilMenu();
 
@@ -74,7 +85,6 @@ void menuCariPemain(ListPertandingan L);
 void menuHapusPemain(ListPertandingan &L);
 void menuTambahKejadian(ListPertandingan &L);
 void menuHapusKejadian(ListPertandingan &L);
-void menuRelasiParentChild(ListPertandingan L);
 void menuRekapPemain(ListPertandingan L);
 
 #endif
